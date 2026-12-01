@@ -1,0 +1,31 @@
+name: Deploy Stream Machine
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stream-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, Windows, X64]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify deployment
+        shell: powershell
+        run: |
+          Write-Host "Machine: $env:COMPUTERNAME"
+          Write-Host "Directory: $env:GITHUB_WORKSPACE"
+          Write-Host "Commit: $env:GITHUB_SHA"
+          Get-ChildItem
