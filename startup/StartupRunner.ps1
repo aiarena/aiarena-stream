@@ -10,7 +10,8 @@ Start-Sleep -Seconds $Config.startup.delay_seconds
 $obsFolder = Resolve-ConfigPath $Config.obs.folder
 $obsExe = Join-Path $obsFolder "obs64.exe"
 $logFolder = Resolve-ConfigPath $Config.startup.log_folder
-$venvActivate = Join-Path (Resolve-ConfigPath $Config.startup.python_venv) "Scripts\activate"
+$venvFolder = if ($Config.startup.python_venv) { $Config.startup.python_venv } else { "venv" }
+$python = Join-Path (Resolve-ConfigPath $venvFolder) "Scripts\python.exe"
 
 # --- Ensure log folder exists ---
 if (-not (Test-Path $logFolder)) {
@@ -33,13 +34,19 @@ Log "Checking for updates..."
 & (Join-Path $PSScriptRoot "UpdateFromDeploy.ps1") *>&1 | ForEach-Object { Log $_ }
 
 # --- Start the two AI Arena PowerShell sessions ---
+# Runs the venv's python.exe directly (no activate), so a missing venv fails loudly
+# instead of silently falling back to the system Python.
+if (-not (Test-Path $python)) {
+    Log "ERROR: venv python not found at $python - run cicd\Deploy.ps1 or create the venv"
+}
+Log "Python: $python"
 foreach ($script in @("aiarena-player.py", "aiarena-twitchbot.py")) {
     Log "Starting $script"
     Start-Process powershell -ArgumentList @(
         "-NoExit",
         "-ExecutionPolicy Bypass",
         "-Command",
-        "cd `"$RepoRoot`"; & `"$venvActivate`"; python $script"
+        "cd `"$RepoRoot`"; & `"$python`" $script"
     )
 }
 

@@ -50,7 +50,8 @@ if (Test-Path $commitFile) {
 
 if ((Get-FileHash $requirements).Hash -ne $reqBefore) {
     Write-Output "requirements.txt changed, running pip install"
-    $python = Join-Path (Resolve-ConfigPath $Config.startup.python_venv) "Scripts\python.exe"
+    $venvFolder = if ($Config.startup.python_venv) { $Config.startup.python_venv } else { "venv" }
+    $python = Join-Path (Resolve-ConfigPath $venvFolder) "Scripts\python.exe"
     & $python -m pip install -r $requirements 2>&1 | ForEach-Object { Write-Output "  $_" }
     if ($LASTEXITCODE) { Write-Output "pip install FAILED (exit $LASTEXITCODE)" }
 }
