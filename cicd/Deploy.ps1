@@ -17,7 +17,7 @@
 #     (secrets are left as "redacted" - fill them in by hand)
 #   - creates the venv and installs requirements if there is no venv
 #   - creates data.db (match queue) if it doesn't exist
-#   - creates empty autoobserver\ and robot\ folders if missing (fill them by hand)
+#   - creates empty autoobserver\, robot\ and Music\ folders if missing (fill them by hand)
 #   - creates the startup shortcuts (startup\InstallStartup.ps1)
 
 param(
@@ -95,6 +95,7 @@ Step "Local-only folders"
 $localDirs = [ordered]@{
     "autoobserver" = "AutoObserver.jar + lib\"
     "robot"        = "the robot overlay (index.html, script.js, style.css, background.gif)"
+    "Music"        = "the music MP3s"
 }
 foreach ($dir in $localDirs.Keys) {
     $path = Join-Path $StreamFolder $dir

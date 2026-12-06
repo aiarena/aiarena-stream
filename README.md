@@ -67,7 +67,7 @@ Python and the startup scripts both read their settings from **`config.json`** i
 | `twitch`   | Bot tokens, nick, channel, command prefix                                                              |
 | `aiarena`  | API token and API/site URLs                                                                            |
 | `sc2`      | SC2 executable and `data_version` passed to the observer, maps folder, process names `!next` kills     |
-| `observer` | Java executable, `AutoObserver.jar` path, extra args                                                   |
+| `observer` | Java executable, `AutoObserver.jar` path, extra args (`-w`/`-h`: SC2 window size)                    |
 | `player`   | Replay temp folder, state/database files, ReplayChatRemove path, TTS language, retry delay             |
 | `obs`      | OBS folder and launch args, and the stop/start stream hotkeys used by `!restart` (each sent with Ctrl) |
 | `startup`  | Log folder, delays, venv folder, GitHub upload folder (`github_upload_folder`)                         |
@@ -80,7 +80,7 @@ Python and the startup scripts both read their settings from **`config.json`** i
 
 ## Music
 
-The MP3s are not in the repo. Put them in the folder set in `music.folder` (by default `%USERPROFILE%\Desktop\Music`).
+The MP3s are not in the repo. Put them in the folder set in `music.folder`, by default `Music\` in the stream running folder. `Deploy.ps1` creates it empty.
 
 ## Run manually
 
@@ -139,7 +139,7 @@ Sets up the stream running folder from the GitHub upload folder. It's safe to re
    - creates the stream running folder `Desktop\aiarena-stream` (pass `-StreamFolder` to use another one)
    - copies the repo files into it
    - creates `config.json` from `config.example.json` if it doesn't exist, with `startup.github_upload_folder` already set
-   - creates the venv, `data.db` and empty `autoobserver\` and `robot\` folders if they don't exist
+   - creates the venv, `data.db` and empty `autoobserver\`, `robot\` and `Music\` folders if they don't exist
    - creates the startup shortcuts
 
    At the end it lists warnings and next steps.
@@ -157,6 +157,7 @@ Inside the stream running folder. "In git? No" means the folder exists only in t
 | --------------- | ------- | ---------------------------------------------------------------- |
 | `autoobserver/` | No      | `AutoObserver.jar` + `lib/`. Copy in by hand once.               |
 | `robot/`        | No      | Robot scene for an OBS browser source. Copy in by hand once.     |
+| `Music/`        | No      | Background music MP3s. Copy in by hand once.                     |
 | `startup/`      | Yes     | Startup scripts (run at logon), `InstallStartup.ps1`.            |
 | `cicd/`         | Yes     | `Deploy.ps1`: sets up the stream running folder.                 |
 | `wallpapers/`   | Yes     | Desktop wallpapers.                                              |

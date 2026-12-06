@@ -20,7 +20,7 @@
   "observer": {
     "java": "java",
     "jar": "autoobserver/AutoObserver.jar",
-    "args": ["-to"]
+    "args": ["-to", "-w", "1728", "-h", "972"]
   },
   "player": {
     "temp_folder": "temp",
@@ -45,7 +45,7 @@
     "github_upload_folder": "C:/actions-runner/_work/aiarena-stream/aiarena-stream"
   },
   "music": {
-    "folder": "%USERPROFILE%/Desktop/Music",
+    "folder": "Music",
     "vlc_paths": [
       "C:/Program Files (x86)/VideoLAN/VLC/vlc.exe",
       "C:/Program Files/VideoLAN/VLC/vlc.exe"
