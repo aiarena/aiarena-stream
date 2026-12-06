@@ -1,6 +1,6 @@
 # Starts the AI Arena stream: updates from the GitHub upload folder, then starts
 # the replay player, twitch bot and OBS.
-# Runs at logon via the "AIArena Stream" scheduled task (see InstallStartup.ps1).
+# Runs at logon via the "AIArena Stream" shortcut in shell:startup (see InstallStartup.ps1).
 # All settings are read from <stream running folder>\config.json ("startup" and "obs" sections).
 . (Join-Path $PSScriptRoot "Config.ps1")
 

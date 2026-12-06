@@ -101,7 +101,7 @@ From the stream running folder, as the user the stream runs as, run once:
 powershell -ExecutionPolicy Bypass -File .\startup\InstallStartup.ps1
 ```
 
-This registers two scheduled tasks, "AIArena Stream" (`startup\StartupRunner.ps1`) and "AIArena Music" (`startup\PlayMusicLoop.ps1`). Both run at logon in your desktop session and point at the stream running folder. Old `shell:startup` shortcuts that run either script, for example from a previous install folder, are removed. Run it again whenever you move the repo.
+This creates two shortcuts in `shell:startup`, "AIArena Stream" (`startup\StartupRunner.ps1`) and "AIArena Music" (`startup\PlayMusicLoop.ps1`), pointing at the stream running folder. Other shortcuts there that run either script, for example from a previous install folder, are removed. Run it again whenever you move the repo.
 
 `StartupRunner.ps1` first applies any deployed update (see below), then starts the stream. It writes logs to `startup.log_folder`.
 
@@ -140,7 +140,7 @@ Sets up the stream running folder from the GitHub upload folder. It's safe to re
    - copies the repo files into it
    - creates `config.json` from `config.example.json` if it doesn't exist, with `startup.github_upload_folder` already set
    - creates the venv and `data.db` if they don't exist
-   - registers the logon tasks
+   - creates the startup shortcuts
 
    At the end it lists warnings and next steps.
 3. **Fill in the secrets** in `config.json` (`twitch.irc_token`, `twitch.client_id`, `aiarena.api_token`) and check the paths.

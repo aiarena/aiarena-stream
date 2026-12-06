@@ -17,7 +17,7 @@
 #     (secrets are left as "redacted" - fill them in by hand)
 #   - creates the venv and installs requirements if there is no venv
 #   - creates data.db (match queue) if it doesn't exist
-#   - registers the logon tasks (startup\InstallStartup.ps1)
+#   - creates the startup shortcuts (startup\InstallStartup.ps1)
 
 param(
     [string]$StreamFolder = (Join-Path ([Environment]::GetFolderPath("Desktop")) "aiarena-stream")
@@ -94,8 +94,8 @@ foreach ($dir in @("autoobserver", "robot")) {
     else { $warnings += "$dir\ is missing - copy it into $StreamFolder\$dir by hand" }
 }
 
-# --- Logon tasks ---
-Step "Registering logon tasks for the stream running folder"
+# --- Startup shortcuts ---
+Step "Creating startup shortcuts for the stream running folder"
 & (Join-Path $StreamFolder "startup\InstallStartup.ps1")
 
 # --- Done ---
