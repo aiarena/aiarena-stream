@@ -4,7 +4,9 @@
 #
 # Files tracked in git are overwritten with the GitHub upload folder's version,
 # so local edits to them are lost. Gitignored files (config.json, venv,
-# autoobserver/, robot/, data.db, ...) are never touched. Files deleted
+# autoobserver/, robot/, data.db, ...) are never touched - except .env, which the
+# deploy workflow writes into the GitHub upload folder (GitHub secrets) and is
+# copied like a repo file. Files deleted
 # from the repo are NOT deleted here. Runs pip install if requirements.txt changed.
 . (Join-Path $PSScriptRoot "Config.ps1")
 

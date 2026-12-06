@@ -124,6 +124,19 @@ One-time setup: `startup.github_upload_folder` in the stream running folder's `c
 
 Limitation: a file deleted from the repo is not deleted from the stream running folder. Delete it by hand if it matters.
 
+## Secrets from GitHub (debug test)
+
+GitHub secrets reach the stream as environment variables, through a `.env` file. For now only one test secret is wired up.
+
+1. In GitHub, go to Settings → Secrets and variables → Actions and add a repository secret `DEBUG_TEST_SECRET`.
+2. **On push**: the deploy workflow writes `.env` (`DEBUG_TEST_SECRET=...`) into the GitHub upload folder. It's gitignored plain text, and the value is masked in the job log.
+3. **On startup**: `UpdateFromDeploy.ps1` copies `.env` into the stream running folder with the other files.
+4. **In Python**: `settings.py` loads `.env` into the environment, so `os.environ["DEBUG_TEST_SECRET"]` works. A variable that is already set wins.
+
+To check it arrived: `Get-Content .env` in the stream running folder.
+
+To add another secret: add it in GitHub, then add it to `env:` and `$names` in the "Write .env" step of `deploy.yml`.
+
 ## Setup (`cicd\Deploy.ps1`)
 
 Sets up the stream running folder from the GitHub upload folder. It's safe to re-run for the gitignored files: `config.json`, the venv and `data.db` are only created if missing and never overwritten. Repo files are always overwritten from the GitHub upload folder. After setup, updates arrive on reboot (see [Deploying updates](#deploying-updates-applied-on-reboot)).

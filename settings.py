@@ -2,12 +2,30 @@
 
 Values are exposed as attributes, e.g. ``config.twitch.nick``.
 Set AIARENA_STREAM_CONFIG to use a config file other than <stream running folder>/config.json.
+
+Also loads <stream running folder>/.env (KEY=value lines, written by the deploy
+workflow from GitHub secrets) into os.environ. Variables already set win.
 """
 import json
 import os
 from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_env(path: str) -> None:
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+_load_env(os.path.join(ROOT, ".env"))
 CONFIG_FILE = os.environ.get("AIARENA_STREAM_CONFIG", os.path.join(ROOT, "config.json"))
 
 if not os.path.exists(CONFIG_FILE):
