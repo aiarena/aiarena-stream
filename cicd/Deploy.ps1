@@ -1,0 +1,106 @@
+# Sets up the stream running folder from the GitHub upload folder.
+# Safe to re-run for gitignored files only: config.json, venv, data.db,
+# autoobserver\, robot\ etc. are created if missing and never overwritten.
+# Files tracked in git ARE overwritten from the GitHub upload folder, so don't
+# edit them in the stream running folder. Later updates arrive on reboot via
+# startup\UpdateFromDeploy.ps1; this script is only needed for setup.
+#
+# Run it FROM THE GITHUB UPLOAD FOLDER:
+#
+#   powershell -ExecutionPolicy Bypass -File <github upload folder>\cicd\Deploy.ps1
+#
+# It:
+#   - creates the stream running folder (default Desktop\aiarena-stream)
+#   - copies the repo files from the GitHub upload folder into it
+#   - creates config.json from config.example.json if it doesn't exist, with
+#     startup.github_upload_folder pointing at the GitHub upload folder
+#     (secrets are left as "redacted" - fill them in by hand)
+#   - creates the venv and installs requirements if there is no venv
+#   - creates data.db (match queue) if it doesn't exist
+#   - registers the logon tasks (startup\InstallStartup.ps1)
+
+param(
+    [string]$StreamFolder = (Join-Path ([Environment]::GetFolderPath("Desktop")) "aiarena-stream")
+)
+
+$ErrorActionPreference = "Stop"
+$uploadFolder = Split-Path -Parent $PSScriptRoot
+
+function Step($msg) { Write-Host "`n=== $msg" -ForegroundColor Cyan }
+$warnings = @()
+$next = @()
+
+# --- Checks ---
+Step "Folders"
+if (-not (Test-Path (Join-Path $uploadFolder "config.example.json"))) {
+    throw "Run this script from the GitHub upload folder (config.example.json not found in $uploadFolder)"
+}
+Write-Host "GitHub upload folder:  $uploadFolder"
+Write-Host "Stream running folder: $StreamFolder"
+
+# --- Repo files ---
+Step "Copying repo files from the GitHub upload folder"
+New-Item -ItemType Directory -Force -Path $StreamFolder | Out-Null
+# Overwrites tracked files. /XX: keeps files that exist only here (the gitignored ones)
+robocopy $uploadFolder $StreamFolder /E /XD .git /XX /NJH /NJS /NP /NDL /NFL | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed (exit $LASTEXITCODE)" }
+Write-Host "Done"
+
+# --- config.json ---
+Step "config.json"
+$configFile = Join-Path $StreamFolder "config.json"
+if (Test-Path $configFile) {
+    Write-Host "Exists, not changed"
+} else {
+    $json = Get-Content -Raw (Join-Path $StreamFolder "config.example.json")
+    $value = $uploadFolder -replace '\\', '/'
+    $json = $json -replace '("github_upload_folder"\s*:\s*)"[^"]*"', "`$1""$value"""
+    [IO.File]::WriteAllText($configFile, $json, (New-Object Text.UTF8Encoding $false))
+    Write-Host "Created from config.example.json"
+    Write-Host "github_upload_folder = $value"
+    $next += "Fill in the secrets in $configFile (twitch.irc_token, twitch.client_id, aiarena.api_token) and check the paths."
+}
+
+# --- venv ---
+Step "Python venv"
+$python = Join-Path $StreamFolder "venv\Scripts\python.exe"
+if (Test-Path $python) {
+    Write-Host "Exists, not changed (UpdateFromDeploy.ps1 installs changed requirements on reboot)"
+} else {
+    py -3.10 -m venv (Join-Path $StreamFolder "venv")
+    if ($LASTEXITCODE) { throw "Creating venv failed - is Python 3.10 installed (py -3.10)?" }
+    & $python -m pip install -r (Join-Path $StreamFolder "requirements.txt")
+    if ($LASTEXITCODE) { throw "pip install failed" }
+    Write-Host "Created and requirements installed"
+}
+
+# --- data.db ---
+Step "Match queue (data.db)"
+if (Test-Path (Join-Path $StreamFolder "data.db")) {
+    Write-Host "Exists, not changed"
+} else {
+    Push-Location $StreamFolder
+    try {
+        & $python util.py
+        if ($LASTEXITCODE) { throw "python util.py failed" }
+    } finally { Pop-Location }
+    Write-Host "Created"
+}
+
+# --- Local-only folders ---
+Step "Local-only folders"
+foreach ($dir in @("autoobserver", "robot")) {
+    if (Test-Path (Join-Path $StreamFolder $dir)) { Write-Host "$dir\ present" }
+    else { $warnings += "$dir\ is missing - copy it into $StreamFolder\$dir by hand" }
+}
+
+# --- Logon tasks ---
+Step "Registering logon tasks for the stream running folder"
+& (Join-Path $StreamFolder "startup\InstallStartup.ps1")
+
+# --- Done ---
+Step "Deploy done"
+foreach ($w in $warnings) { Write-Host "WARNING: $w" -ForegroundColor Yellow }
+$next += "Reboot. The stream starts from $StreamFolder; check the newest log in the startup log folder."
+Write-Host "`nNext:"
+for ($i = 0; $i -lt $next.Count; $i++) { Write-Host "  $($i + 1). $($next[$i])" }

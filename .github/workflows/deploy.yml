@@ -1,5 +1,10 @@
 name: Deploy Stream Machine
 
+# Checks out master into the runner's workspace (the "GitHub upload folder").
+# The running stream is NOT touched. On the next startup,
+# startup/UpdateFromDeploy.ps1 copies new files from the GitHub upload folder into the
+# stream running folder (config "startup.github_upload_folder") before starting the stream.
+
 on:
   push:
     branches:
@@ -19,13 +24,13 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
 
     steps:
-      - name: Checkout repository
+      - name: Checkout repository into GitHub upload folder
         uses: actions/checkout@v4
 
-      - name: Verify deployment
+      - name: Show GitHub upload folder
         shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           Write-Host "Machine: $env:COMPUTERNAME"
-          Write-Host "Directory: $env:GITHUB_WORKSPACE"
+          Write-Host "GitHub upload folder (set as startup.github_upload_folder): $env:GITHUB_WORKSPACE"
           Write-Host "Commit: $env:GITHUB_SHA"
-          Get-ChildItem
+          Write-Host "Applied to the stream on next reboot."

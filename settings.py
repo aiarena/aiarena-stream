@@ -1,7 +1,7 @@
 """Loads config.json (see config.example.json) for all stream scripts.
 
 Values are exposed as attributes, e.g. ``config.twitch.nick``.
-Set AIARENA_STREAM_CONFIG to use a config file other than <repo>/config.json.
+Set AIARENA_STREAM_CONFIG to use a config file other than <stream running folder>/config.json.
 """
 import json
 import os
@@ -19,7 +19,7 @@ with open(CONFIG_FILE, encoding="utf-8") as f:
 
 
 def resolve_path(path: str) -> str:
-    """Expands %VARS% / $VARS and makes relative paths relative to the repo root."""
+    """Expands %VARS% / $VARS and makes relative paths relative to the stream running folder."""
     path = os.path.expandvars(path)
     if not os.path.isabs(path):
         path = os.path.join(ROOT, path)

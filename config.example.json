@@ -41,7 +41,8 @@
     "log_folder": "C:/StartupLogs",
     "delay_seconds": 10,
     "obs_delay_seconds": 8,
-    "python_venv": "venv"
+    "python_venv": "venv",
+    "github_upload_folder": "C:/actions-runner/_work/aiarena-stream/aiarena-stream"
   },
   "music": {
     "folder": "%USERPROFILE%/Desktop/Music",
