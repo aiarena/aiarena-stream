@@ -17,7 +17,8 @@ if (-not $vlcPath) {
 }
 
 # --- Collect tracks ---
-$tracks = Get-ChildItem -Path $musicFolder -Filter *.mp3 -ErrorAction SilentlyContinue | Sort-Object Name
+# -Force: include hidden files (the MP3s on the stream machine are hidden)
+$tracks = Get-ChildItem -Path $musicFolder -Filter *.mp3 -File -Force -ErrorAction SilentlyContinue | Sort-Object Name
 if (-not $tracks) {
     Write-Error "No .mp3 files found in $musicFolder"
     exit 1
