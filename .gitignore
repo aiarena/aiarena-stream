@@ -1,7 +1,18 @@
 config.py
+config.json
 .idea/
 venv
 
 temp/
 state.txt
 data.db
+
+*.mp3
+Music/
+__pycache__/
+replays/
+
+# Local-only dirs (not synced)
+autoobserver/
+robot/
+startup/

@@ -1,0 +1,54 @@
+{
+  "twitch": {
+    "irc_token": "redacted",
+    "client_id": "redacted",
+    "nick": "aiarenastream",
+    "channel": "#aiarenastream",
+    "prefix": "!"
+  },
+  "aiarena": {
+    "api_token": "redacted",
+    "api_url": "https://aiarena.net/api",
+    "site_url": "https://aiarena.net"
+  },
+  "sc2": {
+    "executable": "C:/Program Files (x86)/StarCraft II/Versions/Base75689/SC2_x64.exe",
+    "maps_folder": "C:/Program Files (x86)/StarCraft II/Maps",
+    "data_version": "B89B5D6FA7CBF6452E721311BFBC6CB2",
+    "process_names": ["SC2.exe", "SC2_x64.exe"]
+  },
+  "observer": {
+    "java": "java",
+    "jar": "autoobserver/AutoObserver.jar",
+    "args": ["-to"]
+  },
+  "player": {
+    "temp_folder": "temp",
+    "state_file": "state.txt",
+    "database_file": "data.db",
+    "replay_chat_remove": "ReplayChatRemove.exe",
+    "tts_language": "en",
+    "retry_seconds": 10
+  },
+  "obs": {
+    "folder": "C:/Program Files/obs-studio/bin/64bit",
+    "args": ["--disable-safe-mode-dialog", "--multi", "--startstreaming"],
+    "stop_stream_hotkey": "]",
+    "start_stream_hotkey": "[",
+    "restart_pause_seconds": 1
+  },
+  "startup": {
+    "log_folder": "C:/StartupLogs",
+    "delay_seconds": 10,
+    "obs_delay_seconds": 8,
+    "python_venv": "venv"
+  },
+  "music": {
+    "folder": "%USERPROFILE%/Desktop/Music",
+    "vlc_paths": [
+      "C:/Program Files (x86)/VideoLAN/VLC/vlc.exe",
+      "C:/Program Files/VideoLAN/VLC/vlc.exe"
+    ],
+    "vlc_args": ["--loop", "--no-video", "--qt-start-minimized"]
+  }
+}

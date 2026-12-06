@@ -1,7 +1,9 @@
 import sqlite3
 
-statefile = ("state.txt")
-database_file = "data.db"
+from settings import config, resolve_path
+
+statefile = resolve_path(config.player.state_file)
+database_file = resolve_path(config.player.database_file)
 db = sqlite3.connect(database_file)
 
 

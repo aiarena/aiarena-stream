@@ -5,18 +5,20 @@ import json
 import urllib.request, urllib.error
 import os
 import glob
+import subprocess
 import time
-import config
 
 from gtts import gTTS
 import playsound
 
+from settings import config, resolve_path
 from util import queue_pop_next_match, statefile
 
 requests.adapters.DEFAULT_RETRIES = 500000000
 
-script_path = os.path.dirname(os.path.abspath(__file__))
-temp_path = (script_path + '\\temp\\')
+temp_path = os.path.join(resolve_path(config.player.temp_folder), '')
+api_url = config.aiarena.api_url.rstrip('/')
+auth_headers = {'Authorization': "Token " + config.aiarena.api_token}
 
 if not os.path.exists(temp_path):
     os.makedirs(temp_path)
@@ -25,39 +27,39 @@ already_visited = []
 
 
 def get_bot_data_by_name(bot_name):
-    r = requests.get(f'https://aiarena.net/api/bots/?name={bot_name}',
-                     headers={'Authorization': "Token " + config.token})
+    r = requests.get(f'{api_url}/bots/?name={bot_name}',
+                     headers=auth_headers)
     data = json.loads(r.text)
     return data
 
 
 def retrieve_round_data(round_id):
-    r = requests.get(f'https://aiarena.net/api/rounds/{round_id}', headers={'Authorization': "Token " + config.token})
+    r = requests.get(f'{api_url}/rounds/{round_id}', headers=auth_headers)
     data = json.loads(r.text)
     return data
 
 
 def get_competition_participations_data(bot_id, competition):
-    r = requests.get(f'https://aiarena.net/api/competition-participations/?bot={bot_id}&competition={competition}',
-                     headers={'Authorization': "Token " + config.token})
+    r = requests.get(f'{api_url}/competition-participations/?bot={bot_id}&competition={competition}',
+                     headers=auth_headers)
     data = json.loads(r.text)
     return data
 
 
 def retrieve_match_data(match_id):
-    r = requests.get(f'https://aiarena.net/api/matches/{match_id}', headers={'Authorization': "Token " + config.token})
+    r = requests.get(f'{api_url}/matches/{match_id}', headers=auth_headers)
     data = json.loads(r.text)
     return data
 
 
 def retrieve_map_data(map_id):
-    r = requests.get(f'https://aiarena.net/api/maps/{map_id}', headers={'Authorization': "Token " + config.token})
+    r = requests.get(f'{api_url}/maps/{map_id}', headers=auth_headers)
     data = json.loads(r.text)
     return data
 
 
 def download_map(map_data):
-    map_save_location = os.path.join(config.sc2_maps_folder, f"{map_data['name']}.Sc2Map")
+    map_save_location = os.path.join(resolve_path(config.sc2.maps_folder), f"{map_data['name']}.Sc2Map")
 
     try:
         urllib.request.urlretrieve(map_data["file"], map_save_location)
@@ -77,16 +79,16 @@ def startbattle():
     queued_match_id = queue_pop_next_match()
     if queued_match_id is not None:
         print(f"Playing queued match id: {queued_match_id}")
-        r = requests.get(f'https://aiarena.net/api/results/?match={queued_match_id}',
-                         headers={'Authorization': "Token " + config.token})
+        r = requests.get(f'{api_url}/results/?match={queued_match_id}',
+                         headers=auth_headers)
         data = json.loads(r.text)
         battle = data['results'][0]
         already_visited.append(battle['match'])
     else:
         print("No matches queued. Searching for a recent replay.")
         # get replay from API
-        r = requests.get('https://aiarena.net/api/stream/next-replay/',
-                         headers={'Authorization': "Token " + config.token})
+        r = requests.get(f'{api_url}/stream/next-replay/',
+                         headers=auth_headers)
         data = json.loads(r.text)
 
         # If there is no new games, reset.
@@ -119,7 +121,7 @@ def startbattle():
     print(bot1_name + " vs " + bot2_name)
 
     f = open(statefile, "w")
-    f.write("Match: https://aiarena.net/matches/" + str(match) + "/\n")
+    f.write(f"Match: {config.aiarena.site_url.rstrip('/')}/matches/{match}/\n")
 
     if "competition" in round_data:
         bot1_competition_data = \
@@ -140,7 +142,8 @@ def startbattle():
         print("Map download failed.")
         return
 
-    replaysave = temp_path + str(match) + ".Sc2Replay"
+    # .SC2Replay (upper case) as on the live machine - see install notes
+    replaysave = temp_path + str(match) + ".SC2Replay"
 
     # download replay
     try:
@@ -154,24 +157,27 @@ def startbattle():
     print("----------\n")
 
     # remove chat
-    removechatcmd = "ReplayChatRemove.exe \"" + replaysave + "\""
-    print("Running command:\n" + removechatcmd)
-    os.system(removechatcmd)
+    removechatcmd = [resolve_path(config.player.replay_chat_remove), replaysave]
+    print("Running command:\n" + subprocess.list2cmdline(removechatcmd))
+    subprocess.run(removechatcmd)
 
     # Text to speech match announcement
-    tts = gTTS(str(battle['bot1_name']) + " versus " + str(battle['bot2_name']), lang='en')
+    tts = gTTS(str(battle['bot1_name']) + " versus " + str(battle['bot2_name']), lang=config.player.tts_language)
     tts_file_name = os.path.join(os.path.abspath(os.getcwd()), 'current_game.mp3')
     tts.save(tts_file_name)
     playsound.playsound(tts_file_name)
     os.remove(tts_file_name)
 
     # run Observer
-    cmd = "java -jar AutoObserver.jar  -to  -pa=C:\\Users\\Administrator\\Desktop\\aiarena-twitch\\temp\\"
-    if hasattr(config, 'sc2_data_version') and config.sc2_data_version is not None:
-        cmd += f" -da=\"{config.sc2_data_version}\""
-    print("Running command:\n" + cmd)
-    os.system(cmd)
-    # os.system("ExampleObserver.exe --Path \"" + replaysave + "\" --data_version B89B5D6FA7CBF6452E721311BFBC6CB2")
+    # Same arguments as the live stream machine: -pa is the replay *file*, SC2 path goes after "--"
+    cmd = [config.observer.java, "-jar", resolve_path(config.observer.jar), *config.observer.args,
+           f"-pa={replaysave}"]
+    if getattr(config.sc2, 'data_version', None):
+        cmd.append(f"-da={config.sc2.data_version}")
+    if getattr(config.sc2, 'executable', None):
+        cmd += ["--", "-e", resolve_path(config.sc2.executable)]
+    print("Running command:\n" + subprocess.list2cmdline(cmd))
+    subprocess.run(cmd)
 
 
 # Main Loop
@@ -181,5 +187,5 @@ while True:
         startbattle()
     except Exception as e:
         traceback.print_exc()
-        print("Something failed! Trying again in 10 seconds...")
-        time.sleep(10)
+        print(f"Something failed! Trying again in {config.player.retry_seconds} seconds...")
+        time.sleep(config.player.retry_seconds)

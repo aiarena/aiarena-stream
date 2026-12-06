@@ -1,9 +1,10 @@
 import os
+import subprocess
 
 from twitchio.ext import commands
 from pynput.keyboard import Key, Controller
 import time
-from config import irc_token, client_id
+from settings import config
 from util import queue_match_replay, get_queue, is_match_id, statefile
 
 
@@ -13,11 +14,11 @@ class Bot(commands.Bot):
         # prefix can be a callable, which returns a list of strings or a string...
         # initial_channels can also be a callable which returns a list of strings...
         super().__init__(
-            token=irc_token,
-            client_id=client_id,
-            nick='aiarenastream',
-            prefix='!',
-            initial_channels=['#aiarenastream']
+            token=config.twitch.irc_token,
+            client_id=config.twitch.client_id,
+            nick=config.twitch.nick,
+            prefix=config.twitch.prefix,
+            initial_channels=[config.twitch.channel]
         )
 
     # Register an event with the bot
@@ -42,19 +43,20 @@ class Bot(commands.Bot):
     # Display a help command in chat
     @commands.command(name='help', aliases=['h', 'commands'])
     async def help_command(self, ctx: commands.Context):
-        help_message = """!help - Display this message
+        p = config.twitch.prefix
+        help_message = f"""{p}help - Display this message
         Aliases: h, commands
     
-        !link - Request the current match's website link to be pasted into chat.
+        {p}link - Request the current match's website link to be pasted into chat.
         Aliases: l
     
-        !next - Request to move on to the next game
+        {p}next - Request to move on to the next game
         Aliases: n
     
-        !queue {GAME ID}[, MORE IDs, ...]- Queue a game from AIArena to the queue using its game ID.
+        {p}queue {{GAME ID}}[, MORE IDs, ...]- Queue a game from AIArena to the queue using its game ID.
         Aliases: q
     
-        !restart - Restart the OBS stream.
+        {p}restart - Restart the OBS stream.
         Aliases: r
         """
         await ctx.send(f'Here you go {ctx.author.name}\n\n{help_message}')
@@ -64,32 +66,36 @@ class Bot(commands.Bot):
         # if ctx.author.is_mod:
         await ctx.send(f'Okay {ctx.author.name} - I will restart the stream! - Please wait')
         keyboard = Controller()
-        keyboard.press(Key.ctrl)
-        keyboard.press(']')
-        keyboard.release(']')
-
-        keyboard.release(Key.ctrl)
-        time.sleep(1)
-        keyboard.press(Key.ctrl)
-        keyboard.press('[')
-        keyboard.release('[')
-        keyboard.release(Key.ctrl)
+        # OBS hotkeys: Ctrl+<stop_stream_hotkey>, then Ctrl+<start_stream_hotkey>
+        for i, hotkey in enumerate((config.obs.stop_stream_hotkey, config.obs.start_stream_hotkey)):
+            if i:
+                time.sleep(config.obs.restart_pause_seconds)
+            keyboard.press(Key.ctrl)
+            keyboard.press(hotkey)
+            keyboard.release(hotkey)
+            keyboard.release(Key.ctrl)
 
     @commands.command(name='next', aliases=['n'])
     async def next_command(self, ctx: commands.Context):
         # if ctx.author.is_mod:
         await ctx.send(f'Okay {ctx.author.name} - I will restart Sc2! - Please wait')
-        os.system("taskkill /f /im SC2_x64.exe")
-        os.system("taskkill /f /im ExampleObserver.exe")
+        for process_name in config.sc2.process_names:
+            subprocess.run(["taskkill", "/f", "/im", process_name])
+        # AutoObserver runs as java.exe, so match it by command line
+        jar_name = os.path.basename(config.observer.jar)
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'java*.exe' -and "
+                        f"$_.CommandLine -like '*{jar_name}*' }} | "
+                        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"])
 
     @commands.command(name='queue', aliases=['q'])
     async def queue_match_command(self, ctx: commands.Context):
         # if ctx.author.is_mod:
         content = ctx.message.content
-        if content[:7] == '!queue ':
-            match_id = content[7:]
-        elif content[:3] == '!q ':
-            match_id = content[3:]
+        for command in (f'{config.twitch.prefix}queue ', f'{config.twitch.prefix}q '):
+            if content.startswith(command):
+                match_id = content[len(command):].strip()
+                break
         else:  # empty command
             queue = get_queue()
             await ctx.send(f'Current queue:\n' + queue)
