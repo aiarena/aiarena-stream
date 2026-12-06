@@ -17,6 +17,7 @@
 #     (secrets are left as "redacted" - fill them in by hand)
 #   - creates the venv and installs requirements if there is no venv
 #   - creates data.db (match queue) if it doesn't exist
+#   - creates empty autoobserver\ and robot\ folders if missing (fill them by hand)
 #   - creates the startup shortcuts (startup\InstallStartup.ps1)
 
 param(
@@ -89,9 +90,23 @@ if (Test-Path (Join-Path $StreamFolder "data.db")) {
 
 # --- Local-only folders ---
 Step "Local-only folders"
-foreach ($dir in @("autoobserver", "robot")) {
-    if (Test-Path (Join-Path $StreamFolder $dir)) { Write-Host "$dir\ present" }
-    else { $warnings += "$dir\ is missing - copy it into $StreamFolder\$dir by hand" }
+# Gitignored, so their contents never come from GitHub: create them empty and
+# copy the files in by hand.
+$localDirs = [ordered]@{
+    "autoobserver" = "AutoObserver.jar + lib\"
+    "robot"        = "the robot overlay (index.html, script.js, style.css, background.gif)"
+}
+foreach ($dir in $localDirs.Keys) {
+    $path = Join-Path $StreamFolder $dir
+    if (-not (Test-Path $path)) {
+        New-Item -ItemType Directory -Path $path | Out-Null
+        Write-Host "Created $dir\"
+    }
+    if (Get-ChildItem $path -Force | Select-Object -First 1) {
+        Write-Host "$dir\ has files"
+    } else {
+        $next += "Copy $($localDirs[$dir]) into $path"
+    }
 }
 
 # --- Startup shortcuts ---

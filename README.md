@@ -139,12 +139,12 @@ Sets up the stream running folder from the GitHub upload folder. It's safe to re
    - creates the stream running folder `Desktop\aiarena-stream` (pass `-StreamFolder` to use another one)
    - copies the repo files into it
    - creates `config.json` from `config.example.json` if it doesn't exist, with `startup.github_upload_folder` already set
-   - creates the venv and `data.db` if they don't exist
+   - creates the venv, `data.db` and empty `autoobserver\` and `robot\` folders if they don't exist
    - creates the startup shortcuts
 
    At the end it lists warnings and next steps.
 3. **Fill in the secrets** in `config.json` (`twitch.irc_token`, `twitch.client_id`, `aiarena.api_token`) and check the paths.
-4. **Copy in `autoobserver\` and `robot\`** if the script warned they're missing.
+4. **Fill `autoobserver\` and `robot\`.** The script creates them empty, because their contents aren't in git. Copy `AutoObserver.jar` + `lib\` into `autoobserver\`, and the robot overlay files into `robot\`.
 5. **Reboot.** The stream starts from the stream running folder. Check the newest log in `startup.log_folder`.
 
 From then on: push → the deploy job updates the GitHub upload folder → the next reboot applies it.
