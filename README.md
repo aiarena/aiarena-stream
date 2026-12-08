@@ -32,7 +32,7 @@ At startup, new repo files are copied **from the GitHub upload folder into the s
 ## Prerequisites
 
 | Item                                | Notes                                                                                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------- | -------------------------- | --------- | ------------------------- |
 | Python **3.10**                     | Newer versions fail on the pinned deps (`multidict`, `yarl`, `twitchio`).                                                               |
 | Java                                | Needed to run `AutoObserver.jar`.                                                                                                       |
 | `AutoObserver.jar`                  | Goes in `autoobserver/` (not in git, copy it in by hand) together with its `lib/` folder: the jar loads `lib/*.jar` relative to itself. |
@@ -51,7 +51,8 @@ cd C:\Users\<user>\Desktop\aiarena-stream
 py -3.10 -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy config.example.json config.json   # then fill it in
+copy config.example.json config.json   # then check the paths
+copy .env.example .env                  # then fill in the tokens
 python util.py            # creates data.db (match queue)
 ```
 
@@ -59,13 +60,26 @@ python util.py            # creates data.db (match queue)
 
 Python and the startup scripts both read their settings from **`config.json`** in the stream running folder. The file is gitignored; `config.example.json` is the template. To use a config file somewhere else, set the `AIARENA_STREAM_CONFIG` environment variable to its path.
 
+The Twitch and AI Arena settings are not in `config.json`. They come from environment variables, which `settings.py` loads from **`.env`** in the stream running folder (gitignored; `.env.example` is the template). On the stream machine the deploy workflow writes `.env` from GitHub secrets (see [Secrets from GitHub](#secrets-from-github)).
+
+| Variable            | Python name                | Required? | Default                   |
+| ------------------- | -------------------------- | --------- | ------------------------- |
+| `TWITCH_IRC_TOKEN`  | `config.twitch.irc_token`  | Yes       |                           |
+| `TWITCH_CLIENT_ID`  | `config.twitch.client_id`  | Yes       |                           |
+| `TWITCH_NICK`       | `config.twitch.nick`       | No        | `aiarenastream`           |
+| `TWITCH_CHANNEL`    | `config.twitch.channel`    | No        | `#aiarenastream`          |
+| `TWITCH_PREFIX`     | `config.twitch.prefix`     | No        | `!`                       |
+| `AIARENA_API_TOKEN` | `config.aiarena.api_token` | Yes       |                           |
+| `AIARENA_API_URL`   | `config.aiarena.api_url`   | No        | `https://aiarena.net/api` |
+| `AIARENA_SITE_URL`  | `config.aiarena.site_url`  | No        | `https://aiarena.net`     |
+
+`config.json`:
+
 - Write paths with `/` or `\\`. JSON treats a single `\` as an escape character.
 - Relative paths resolve against the stream running folder, and `%VARS%` are expanded.
 
 | Section    | What it controls                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------------ |
-| `twitch`   | Bot tokens, nick, channel, command prefix                                                              |
-| `aiarena`  | API token and API/site URLs                                                                            |
 | `sc2`      | SC2 executable and `data_version` passed to the observer, maps folder, process names `!next` kills     |
 | `observer` | Java executable, `AutoObserver.jar` path, extra args (`-w`/`-h`: SC2 window size)                    |
 | `player`   | Replay temp folder, state/database files, ReplayChatRemove path, TTS language, retry delay             |
@@ -124,18 +138,18 @@ One-time setup: `startup.github_upload_folder` in the stream running folder's `c
 
 Limitation: a file deleted from the repo is not deleted from the stream running folder. Delete it by hand if it matters.
 
-## Secrets from GitHub (debug test)
+## Secrets from GitHub
 
-GitHub secrets reach the stream as environment variables, through a `.env` file. For now only one test secret is wired up.
+The Twitch and AI Arena tokens reach the stream as environment variables, through a `.env` file.
 
-1. In GitHub, go to Settings → Secrets and variables → Actions and add a repository secret `DEBUG_TEST_SECRET`.
-2. **On push**: the deploy workflow writes `.env` (`DEBUG_TEST_SECRET=...`) into the GitHub upload folder. It's gitignored plain text, and the value is masked in the job log.
+1. In GitHub, go to Settings → Environments → `stream` and add the environment secrets `TWITCH_IRC_TOKEN`, `TWITCH_CLIENT_ID` and `AIARENA_API_TOKEN`. Paste the bare values, without quotes. Under "Deployment branches and tags", allow only `master`. The deploy job names this environment (`environment: stream`), so only it, running from `master`, gets the secrets. Don't add them as repository secrets too: those reach every workflow on every branch.
+2. **On push**: the deploy workflow writes `.env` (`TWITCH_IRC_TOKEN=...` etc.) into the GitHub upload folder. It's gitignored plain text, and the values are masked in the job log. A secret that isn't set gives a warning in the job.
 3. **On startup**: `UpdateFromDeploy.ps1` copies `.env` into the stream running folder with the other files.
-4. **In Python**: `settings.py` loads `.env` into the environment, so `os.environ["DEBUG_TEST_SECRET"]` works. A variable that is already set wins.
+4. **In Python**: `settings.py` loads `.env` into the environment and builds `config.twitch` / `config.aiarena` from it. A variable that is already set wins.
 
 To check it arrived: `Get-Content .env` in the stream running folder.
 
-To add another secret: add it in GitHub, then add it to `env:` and `$names` in the "Write .env" step of `deploy.yml`.
+To add another secret: add it to the `stream` environment in GitHub, then add it to `env:` and `$names` in the "Write .env" step of `deploy.yml`.
 
 ## Setup (`cicd\Deploy.ps1`)
 
@@ -152,11 +166,12 @@ Sets up the stream running folder from the GitHub upload folder. It's safe to re
    - creates the stream running folder `Desktop\aiarena-stream` (pass `-StreamFolder` to use another one)
    - copies the repo files into it
    - creates `config.json` from `config.example.json` if it doesn't exist, with `startup.github_upload_folder` already set
+   - warns if `.env` is missing (the deploy job writes it from the GitHub secrets)
    - creates the venv, `data.db` and empty `autoobserver\`, `robot\` and `Music\` folders if they don't exist
    - creates the startup shortcuts
 
    At the end it lists warnings and next steps.
-3. **Fill in the secrets** in `config.json` (`twitch.irc_token`, `twitch.client_id`, `aiarena.api_token`) and check the paths.
+3. **Check the paths** in `config.json`. The tokens come from the GitHub secrets (see [Secrets from GitHub](#secrets-from-github)), so add those before pushing.
 4. **Fill `autoobserver\` and `robot\`.** The script creates them empty, because their contents aren't in git. Copy `AutoObserver.jar` + `lib\` into `autoobserver\`, and the robot overlay files into `robot\`.
 5. **Reboot.** The stream starts from the stream running folder. Check the newest log in `startup.log_folder`.
 
@@ -167,7 +182,7 @@ From then on: push → the deploy job updates the GitHub upload folder → the n
 Inside the stream running folder. "In git? No" means the folder exists only in the stream running folder, never in the GitHub upload folder.
 
 | Folder          | In git? | Contents                                                         |
-| --------------- | ------- | ---------------------------------------------------------------- |
+| ------------------- | -------------------------- | --------- | ------------------------- |
 | `autoobserver/` | No      | `AutoObserver.jar` + `lib/`. Copy in by hand once.               |
 | `robot/`        | No      | Robot scene for an OBS browser source. Copy in by hand once.     |
 | `Music/`        | No      | Background music MP3s. Copy in by hand once.                     |

@@ -1,10 +1,12 @@
 """Loads config.json (see config.example.json) for all stream scripts.
 
-Values are exposed as attributes, e.g. ``config.twitch.nick``.
+Values are exposed as attributes, e.g. ``config.sc2.maps_folder``.
 Set AIARENA_STREAM_CONFIG to use a config file other than <stream running folder>/config.json.
 
-Also loads <stream running folder>/.env (KEY=value lines, written by the deploy
-workflow from GitHub secrets) into os.environ. Variables already set win.
+Also loads <stream running folder>/.env (KEY=value lines, see .env.example; on the
+stream machine the deploy workflow writes it from GitHub secrets) into os.environ.
+Variables already set win. The twitch and aiarena sections come from there, as
+``config.twitch`` and ``config.aiarena``.
 """
 import json
 import os
@@ -34,6 +36,38 @@ if not os.path.exists(CONFIG_FILE):
 
 with open(CONFIG_FILE, encoding="utf-8") as f:
     config = json.load(f, object_hook=lambda d: SimpleNamespace(**d))
+
+
+class _EnvSection(SimpleNamespace):
+    """Settings read from environment variables. A missing required one fails on first use,
+    so e.g. the player still starts without the Twitch tokens."""
+
+    def __init__(self, **fields):
+        # fields: attribute -> (environment variable, default or None if required)
+        self._names = {attr: env for attr, (env, _) in fields.items()}
+        super().__init__(**{attr: os.environ.get(env) or default
+                            for attr, (env, default) in fields.items()
+                            if os.environ.get(env) or default is not None})
+
+    def __getattr__(self, attr):
+        if attr in self.__dict__.get("_names", {}):
+            raise SystemExit(f"{self._names[attr]} is not set. Put it in "
+                             f"{os.path.join(ROOT, '.env')} (see .env.example).")
+        raise AttributeError(attr)
+
+
+config.twitch = _EnvSection(
+    irc_token=("TWITCH_IRC_TOKEN", None),
+    client_id=("TWITCH_CLIENT_ID", None),
+    nick=("TWITCH_NICK", "aiarenastream"),
+    channel=("TWITCH_CHANNEL", "#aiarenastream"),
+    prefix=("TWITCH_PREFIX", "!"),
+)
+config.aiarena = _EnvSection(
+    api_token=("AIARENA_API_TOKEN", None),
+    api_url=("AIARENA_API_URL", "https://aiarena.net/api"),
+    site_url=("AIARENA_SITE_URL", "https://aiarena.net"),
+)
 
 
 def resolve_path(path: str) -> str:

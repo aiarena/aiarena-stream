@@ -1,16 +1,4 @@
 {
-  "twitch": {
-    "irc_token": "redacted",
-    "client_id": "redacted",
-    "nick": "aiarenastream",
-    "channel": "#aiarenastream",
-    "prefix": "!"
-  },
-  "aiarena": {
-    "api_token": "redacted",
-    "api_url": "https://aiarena.net/api",
-    "site_url": "https://aiarena.net"
-  },
   "sc2": {
     "executable": "C:/Program Files (x86)/StarCraft II/Versions/Base75689/SC2_x64.exe",
     "maps_folder": "C:/Program Files (x86)/StarCraft II/Maps",

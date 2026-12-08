@@ -22,25 +22,30 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/master'
     runs-on: [self-hosted, Windows, X64]
+    # The secrets live in the "stream" environment (Settings -> Environments), which
+    # only master can deploy to, so a workflow on any other branch can't read them.
+    environment: stream
 
     steps:
       - name: Checkout repository into GitHub upload folder
         uses: actions/checkout@v4
 
-      # Writes GitHub secrets to .env in the GitHub upload folder (gitignored, plain
-      # text, KEY=value per line). On startup, UpdateFromDeploy.ps1 copies it into the
+      # Writes the stream environment's secrets to .env in the GitHub upload folder
+      # (gitignored, plain text, KEY=value per line). On startup, UpdateFromDeploy.ps1 copies it into the
       # stream running folder, and settings.py loads it into the environment.
       # Secrets go in via env:, never inline in the script, so they stay masked in
       # the log and can't inject code.
       - name: Write .env
         shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
         env:
-          DEBUG_TEST_SECRET: ${{ secrets.DEBUG_TEST_SECRET }}
+          TWITCH_IRC_TOKEN: ${{ secrets.TWITCH_IRC_TOKEN }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          AIARENA_API_TOKEN: ${{ secrets.AIARENA_API_TOKEN }}
         run: |
-          $names = @("DEBUG_TEST_SECRET")
+          $names = @("TWITCH_IRC_TOKEN", "TWITCH_CLIENT_ID", "AIARENA_API_TOKEN")
           $lines = foreach ($name in $names) {
             $value = [Environment]::GetEnvironmentVariable($name)
-            if ($value) { "$name=$value" } else { Write-Host "::warning::Repository secret $name is not set" }
+            if ($value) { "$name=$value" } else { Write-Host "::warning::Secret $name is not set in the stream environment" }
           }
           $path = Join-Path $env:GITHUB_WORKSPACE ".env"
           [IO.File]::WriteAllText($path, (($lines -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))

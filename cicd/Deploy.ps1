@@ -14,7 +14,7 @@
 #   - copies the repo files from the GitHub upload folder into it
 #   - creates config.json from config.example.json if it doesn't exist, with
 #     startup.github_upload_folder pointing at the GitHub upload folder
-#     (secrets are left as "redacted" - fill them in by hand)
+#     (the Twitch/AI Arena secrets come from GitHub via .env, not config.json)
 #   - creates the venv and installs requirements if there is no venv
 #   - creates data.db (match queue) if it doesn't exist
 #   - creates empty autoobserver\, robot\ and Music\ folders if missing (fill them by hand)
@@ -59,7 +59,15 @@ if (Test-Path $configFile) {
     [IO.File]::WriteAllText($configFile, $json, (New-Object Text.UTF8Encoding $false))
     Write-Host "Created from config.example.json"
     Write-Host "github_upload_folder = $value"
-    $next += "Fill in the secrets in $configFile (twitch.irc_token, twitch.client_id, aiarena.api_token) and check the paths."
+    $next += "Check the paths in $configFile."
+}
+
+# --- .env (Twitch/AI Arena secrets, written by the deploy workflow) ---
+Step ".env"
+if (Test-Path (Join-Path $StreamFolder ".env")) {
+    Write-Host "Present (copied from the GitHub upload folder)"
+} else {
+    $warnings += ".env not found. Add the secrets TWITCH_IRC_TOKEN, TWITCH_CLIENT_ID and AIARENA_API_TOKEN to the GitHub environment "stream" and re-run the deploy workflow, or create .env from .env.example by hand."
 }
 
 # --- venv ---
